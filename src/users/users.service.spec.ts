@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PresenceService } from '../presence/presence.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   let service: UsersService;
   let prismaMock: { user: { findMany: jest.Mock } };
+  let presenceMock: { isOnline: jest.Mock };
 
   beforeEach(async () => {
     prismaMock = {
@@ -14,11 +16,15 @@ describe('UsersService', () => {
         ]),
       },
     };
+    presenceMock = {
+      isOnline: jest.fn().mockReturnValue(false),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: PrismaService, useValue: prismaMock },
+        { provide: PresenceService, useValue: presenceMock },
       ],
     }).compile();
 
