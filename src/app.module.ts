@@ -4,7 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
+import { PresenceModule } from './presence/presence.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SignalingModule } from './signaling/signaling.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -19,9 +21,11 @@ import { UsersModule } from './users/users.module';
       },
     ]),
     PrismaModule,
+    PresenceModule,
     HealthModule,
     AuthModule,
     UsersModule,
+    SignalingModule,
   ],
   providers: [
     {

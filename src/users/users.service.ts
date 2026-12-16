@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PresenceService } from '../presence/presence.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface DiscoveredUser {
@@ -10,7 +11,10 @@ export interface DiscoveredUser {
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly presenceService: PresenceService,
+  ) {}
 
   async findAll(currentUserId: string, search?: string): Promise<DiscoveredUser[]> {
     const query = search?.trim();
@@ -39,7 +43,7 @@ export class UsersService {
       id: u.id,
       name: u.name,
       email: u.email,
-      isOnline: false,
+      isOnline: this.presenceService.isOnline(u.id),
     }));
   }
 }
