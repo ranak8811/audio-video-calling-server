@@ -11,6 +11,7 @@ describe('CallsService', () => {
       findMany: jest.Mock;
       findUnique: jest.Mock;
       findFirst: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       updateMany: jest.Mock;
     };
@@ -24,6 +25,7 @@ describe('CallsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn(),
         findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         updateMany: jest.fn(),
       },
@@ -100,5 +102,30 @@ describe('CallsService', () => {
       expect(ended.data.status).toBe(CallStatus.ENDED);
       expect(ended.data.duration).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  it('clamps limit and maps direction and peer in getCallHistory', async () => {
+    prismaMock.call.findMany.mockResolvedValue([
+      {
+        id: 'c1',
+        callerId: 'u1',
+        receiverId: 'u2',
+        callType: CallType.VIDEO,
+        status: CallStatus.ENDED,
+        startedAt: new Date('2026-12-17T00:00:00Z'),
+        acceptedAt: new Date('2026-12-17T00:00:02Z'),
+        endedAt: new Date('2026-12-17T00:01:02Z'),
+        duration: 60,
+        caller: { id: 'u1', name: 'One', email: 'one@example.com' },
+        receiver: { id: 'u2', name: 'Two', email: 'two@example.com' },
+      },
+    ]);
+    prismaMock.call.count.mockResolvedValue(1);
+
+    const res = await service.getCallHistory('u1', 1, 999);
+    expect(res.limit).toBe(50);
+    expect(res.total).toBe(1);
+    expect(res.items[0].direction).toBe('CALLER');
+    expect(res.items[0].peer.id).toBe('u2');
   });
 });
