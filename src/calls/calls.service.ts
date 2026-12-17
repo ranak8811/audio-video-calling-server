@@ -16,6 +16,25 @@ export type ServiceResult<T> =
   | { ok: true; data: T }
   | { ok: false; code: string; message: string };
 
+export interface CallHistoryItem {
+  id: string;
+  peer: CallParticipantSummary;
+  callType: CallType;
+  status: CallStatus;
+  direction: 'CALLER' | 'RECIPIENT';
+  startedAt: Date;
+  acceptedAt: Date | null;
+  endedAt: Date | null;
+  duration: number;
+}
+
+export interface CallHistoryResult {
+  items: CallHistoryItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 @Injectable()
 export class CallsService implements OnModuleDestroy {
   private readonly ringTimers = new Map<string, NodeJS.Timeout>();
@@ -263,6 +282,47 @@ export class CallsService implements OnModuleDestroy {
       clearTimeout(existing);
       this.disconnectTimers.delete(userId);
     }
+  }
+
+  async getCallHistory(userId: string, rawPage = 1, rawLimit = 20): Promise<CallHistoryResult> {
+    const page = Math.max(1, Math.floor(rawPage) || 1);
+    const limit = Math.min(50, Math.max(1, Math.floor(rawLimit) || 20));
+    const skip = (page - 1) * limit;
+
+    const where = {
+      OR: [{ callerId: userId }, { receiverId: userId }],
+    };
+
+    const [calls, total] = await Promise.all([
+      this.prisma.call.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        include: {
+          caller: { select: { id: true, name: true, email: true } },
+          receiver: { select: { id: true, name: true, email: true } },
+        },
+      }),
+      this.prisma.call.count({ where }),
+    ]);
+
+    const items: CallHistoryItem[] = calls.map((call) => {
+      const isCaller = call.callerId === userId;
+      return {
+        id: call.id,
+        peer: isCaller ? call.receiver : call.caller,
+        callType: call.callType,
+        status: call.status,
+        direction: isCaller ? 'CALLER' : 'RECIPIENT',
+        startedAt: call.startedAt,
+        acceptedAt: call.acceptedAt,
+        endedAt: call.endedAt,
+        duration: call.duration,
+      };
+    });
+
+    return { items, total, page, limit };
   }
 
   private async handleRingTimeout(callId: string, onMissed: (call: Call) => void): Promise<void> {
